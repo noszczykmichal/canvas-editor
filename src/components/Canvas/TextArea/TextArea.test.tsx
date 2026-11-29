@@ -3,9 +3,10 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 
+import TextArea from "@/components/Canvas/TextArea/TextArea";
 import { CanvasContextProvider } from "@/store/context";
 import { makeStore } from "@/store/store";
-import App from "@/App";
+import { uiSliceActions } from "@/store/uiSlice";
 
 // Swatches live in a "Text color" group and are named by color, e.g. "black".
 const queryPalette = () => screen.queryByRole("group", { name: "Text color" });
@@ -15,37 +16,33 @@ const swatch = (name: string) =>
     { name },
   );
 
-// TextArea relies on the canvas container ref and the "text" control, so it
-// is tested through the whole app.
-const setup = async () => {
+// TextArea is rendered on its own, next to an "Outside" button that stands
+// in for the rest of the page as a focus and mousedown target.
+const setup = () => {
   const user = userEvent.setup();
-  const { container } = render(
-    <Provider store={makeStore()}>
+  const store = makeStore();
+  const dispatchSpy = vi.spyOn(store, "dispatch");
+  const { unmount } = render(
+    <Provider store={store}>
       <CanvasContextProvider>
-        <App />
+        <button type="button">Outside</button>
+        <TextArea />
       </CanvasContextProvider>
     </Provider>,
   );
-  const canvas = container.querySelector(".canvas-container") as HTMLElement;
-  const addTextButton = screen.getByRole("button", { name: "text" });
-
-  await user.click(addTextButton);
 
   const textArea = screen.getByRole("textbox");
-  const wrapper = textArea.closest(".wrapper") as HTMLElement;
-  const deleteButton = screen.getByRole("button", { name: "Delete text box" });
-  const moveButton = screen.getByRole("button", { name: "Move text box" });
-  const resizeButton = screen.getByRole("button", { name: "Resize text box" });
 
   return {
     user,
-    canvas,
-    addTextButton,
+    dispatchSpy,
+    unmount,
+    outside: screen.getByRole("button", { name: "Outside" }),
     textArea,
-    wrapper,
-    deleteButton,
-    moveButton,
-    resizeButton,
+    wrapper: textArea.closest(".wrapper") as HTMLElement,
+    deleteButton: screen.getByRole("button", { name: "Delete text box" }),
+    moveButton: screen.getByRole("button", { name: "Move text box" }),
+    resizeButton: screen.getByRole("button", { name: "Resize text box" }),
   };
 };
 
@@ -67,40 +64,27 @@ const expectControlsHidden = (...buttons: HTMLElement[]) => {
 };
 
 describe("TextArea", () => {
-  it("is added by the text control, which is then disabled", async () => {
-    const { addTextButton, textArea } = await setup();
-
-    expect(textArea).toBeInTheDocument();
-    expect(addTextButton).toBeDisabled();
-  });
-
   it("accepts typed text", async () => {
-    const { user, textArea } = await setup();
+    const { user, textArea } = setup();
 
     await user.type(textArea, "Hello poster");
 
     expect(textArea).toHaveValue("Hello poster");
   });
 
-  it("is removed by the delete button, re-enabling the text control", async () => {
-    const { user, addTextButton, textArea, deleteButton } = await setup();
+  it("removes the text box from the store when the delete button is clicked", async () => {
+    const { user, dispatchSpy, deleteButton } = setup();
 
     await user.click(deleteButton);
 
-    expect(textArea).not.toBeInTheDocument();
-    expect(addTextButton).toBeEnabled();
+    expect(dispatchSpy).toHaveBeenCalledTimes(1);
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      uiSliceActions.setIsTextFieldAdded(false),
+    );
   });
 
-  it("moves focus to the text control after being deleted", async () => {
-    const { user, addTextButton, deleteButton } = await setup();
-
-    await user.click(deleteButton);
-
-    expect(addTextButton).toHaveFocus();
-  });
-
-  it("labels its action buttons and hides the icons from screen readers", async () => {
-    const { deleteButton, moveButton, resizeButton } = await setup();
+  it("labels its action buttons and hides the icons from screen readers", () => {
+    const { deleteButton, moveButton, resizeButton } = setup();
 
     [deleteButton, moveButton, resizeButton].forEach((button) => {
       expect(button).toHaveAttribute("type", "button");
@@ -112,9 +96,8 @@ describe("TextArea", () => {
   });
 
   describe("selection", () => {
-    it("starts selected, with its controls shown", async () => {
-      const { textArea, deleteButton, moveButton, resizeButton } =
-        await setup();
+    it("starts selected, with its controls shown", () => {
+      const { textArea, deleteButton, moveButton, resizeButton } = setup();
 
       expect(textArea).toHaveClass("text-area text-area--selected", {
         exact: true,
@@ -122,10 +105,10 @@ describe("TextArea", () => {
       expectControlsShown(deleteButton, moveButton, resizeButton);
     });
 
-    it("is deselected on mousedown elsewhere and selected again on mousedown inside", async () => {
-      const { canvas, textArea, deleteButton, moveButton } = await setup();
+    it("is deselected on mousedown elsewhere and selected again on mousedown inside", () => {
+      const { outside, textArea, deleteButton, moveButton } = setup();
 
-      fireEvent.mouseDown(canvas);
+      fireEvent.mouseDown(outside);
 
       expect(textArea).toHaveClass("text-area", { exact: true });
       expectControlsHidden(deleteButton, moveButton);
@@ -136,10 +119,10 @@ describe("TextArea", () => {
       expectControlsShown(deleteButton, moveButton);
     });
 
-    it("shows its controls when the text field gets keyboard focus", async () => {
-      const { canvas, textArea, deleteButton, moveButton, resizeButton } =
-        await setup();
-      fireEvent.mouseDown(canvas);
+    it("shows its controls when the text field gets keyboard focus", () => {
+      const { outside, textArea, deleteButton, moveButton, resizeButton } =
+        setup();
+      fireEvent.mouseDown(outside);
       expectControlsHidden(deleteButton, moveButton, resizeButton);
 
       // Focus without any mousedown, as when tabbing in.
@@ -152,7 +135,7 @@ describe("TextArea", () => {
 
     it("keeps its controls while Tab moves from the text field to its buttons", async () => {
       const { user, textArea, deleteButton, moveButton, resizeButton } =
-        await setup();
+        setup();
       act(() => {
         textArea.focus();
       });
@@ -167,10 +150,8 @@ describe("TextArea", () => {
       expectControlsShown(deleteButton, moveButton, resizeButton);
     });
 
-    it("hides its controls when focus moves outside the text box", async () => {
-      const { textArea, addTextButton, deleteButton, moveButton } =
-        await setup();
-      const outside = screen.getByRole("button", { name: "image" });
+    it("hides its controls when focus moves outside the text box", () => {
+      const { outside, textArea, deleteButton, moveButton } = setup();
       act(() => {
         textArea.focus();
       });
@@ -179,23 +160,22 @@ describe("TextArea", () => {
         outside.focus();
       });
 
-      expect(addTextButton).toBeDisabled();
       expectControlsHidden(deleteButton, moveButton);
     });
 
-    it("keeps its controls when focus goes nowhere (e.g. Safari button click)", async () => {
-      const { textArea, deleteButton, moveButton } = await setup();
+    it("keeps its controls when focus goes nowhere (e.g. Safari button click)", () => {
+      const { textArea, deleteButton, moveButton } = setup();
 
       fireEvent.focusOut(textArea, { relatedTarget: null });
 
       expectControlsShown(deleteButton, moveButton);
     });
 
-    it("removes its window mousedown listener when removed", async () => {
-      const { user, deleteButton } = await setup();
+    it("removes its window mousedown listener when unmounted", () => {
+      const { unmount } = setup();
       const removeSpy = vi.spyOn(window, "removeEventListener");
 
-      await user.click(deleteButton);
+      unmount();
 
       expect(removeSpy).toHaveBeenCalledWith("mousedown", expect.any(Function));
       removeSpy.mockRestore();
@@ -203,15 +183,15 @@ describe("TextArea", () => {
   });
 
   describe("color palette", () => {
-    it("starts with the default dark color selected", async () => {
-      const { textArea } = await setup();
+    it("starts with the default dark color selected", () => {
+      const { textArea } = setup();
 
       expect(textArea).toHaveStyle({ color: "#353535" });
       expect(swatch("black")).toHaveAttribute("aria-pressed", "true");
     });
 
-    it("is a labelled group of swatches named by color", async () => {
-      await setup();
+    it("is a labelled group of swatches named by color", () => {
+      setup();
 
       const names = within(queryPalette()!)
         .getAllByRole("button")
@@ -221,10 +201,13 @@ describe("TextArea", () => {
     });
 
     it("changes the text color and the selected swatch", async () => {
-      const { user, textArea } = await setup();
+      const { user, dispatchSpy, textArea } = setup();
 
       await user.click(swatch("red"));
 
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        uiSliceActions.setTextColor("#cb0000"),
+      );
       expect(textArea).toHaveStyle({ color: "#cb0000" });
       expect(swatch("red")).toHaveAttribute("aria-pressed", "true");
       expect(swatch("black")).toHaveAttribute("aria-pressed", "false");
@@ -232,15 +215,15 @@ describe("TextArea", () => {
   });
 
   describe("size", () => {
-    it("uses a 32px minimum font size at the default size", async () => {
-      const { textArea, wrapper } = await setup();
+    it("uses a 32px minimum font size at the default size", () => {
+      const { textArea, wrapper } = setup();
 
       expect(wrapper).toHaveStyle({ width: "320px", height: "120px" });
       expect(textArea).toHaveStyle({ fontSize: "32px" });
     });
 
-    it("grows the box and scales the font when resized", async () => {
-      const { textArea, wrapper, resizeButton } = await setup();
+    it("grows the box and scales the font when resized", () => {
+      const { textArea, wrapper, resizeButton } = setup();
       // jsdom doesn't implement pointer capture.
       resizeButton.setPointerCapture = () => {};
 
@@ -254,8 +237,8 @@ describe("TextArea", () => {
       expect(textArea).toHaveStyle({ fontSize: "60px" });
     });
 
-    it("moves when dragged by the move button", async () => {
-      const { wrapper, moveButton } = await setup();
+    it("moves when dragged by the move button", () => {
+      const { wrapper, moveButton } = setup();
       moveButton.setPointerCapture = () => {};
 
       act(() => {
