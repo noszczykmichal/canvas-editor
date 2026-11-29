@@ -27,7 +27,13 @@ export default function Backdrop() {
       mountOnEnter
       unmountOnExit
     >
-      <div className="backdrop" onClick={onBackdropClick} ref={nodeRef} />
+      {/* Decorative overlay with no role or name, hence the test id. */}
+      <div
+        className="backdrop"
+        onClick={onBackdropClick}
+        ref={nodeRef}
+        data-testid="backdrop"
+      />
     </CSSTransition>
   );
 }
