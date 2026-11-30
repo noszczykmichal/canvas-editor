@@ -12,5 +12,17 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/setupTests.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      // Listing the sources also reports files no test imports.
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/**/*.{test,spec}.{ts,tsx}",
+        "src/setupTests.ts",
+        "src/main.tsx",
+        "src/**/*.d.ts",
+      ],
+      reporter: ["text", "html"],
+    },
   },
 });
