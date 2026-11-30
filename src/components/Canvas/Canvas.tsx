@@ -54,7 +54,7 @@ export default function Canvas() {
   return (
     <>
       {/* Hidden (display: none) and opened by the controls, hence the test
-      id; the same goes for the decorative background below. */}
+      id. */}
       <input
         type="file"
         accept="image/*"
@@ -70,7 +70,10 @@ export default function Canvas() {
         {backgroundImage && (
           <div
             className="custom-background"
-            data-testid="custom-background"
+            // A CSS background is invisible to screen readers, so the div
+            // is exposed as an image.
+            role="img"
+            aria-label="Your background"
             style={{
               backgroundImage: backgroundImage
                 ? `url(${backgroundImage})`

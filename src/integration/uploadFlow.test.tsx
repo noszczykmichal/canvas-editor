@@ -49,7 +49,9 @@ describe("upload flow", () => {
       await screen.findByRole("img", { name: "Your upload" }),
     ).toHaveAttribute("src", FILE_DATA_URL);
     expect(imageButton).toBeDisabled();
-    expect(screen.queryByTestId("custom-background")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "Your background" }),
+    ).not.toBeInTheDocument();
     await expectBackdropClosed();
   });
 
@@ -59,7 +61,9 @@ describe("upload flow", () => {
     await user.click(backgroundButton);
     await user.upload(fileInput, file);
 
-    expect(await screen.findByTestId("custom-background")).toHaveStyle({
+    expect(
+      await screen.findByRole("img", { name: "Your background" }),
+    ).toHaveStyle({
       backgroundImage: `url(${FILE_DATA_URL})`,
     });
     expect(backgroundButton).toBeDisabled();

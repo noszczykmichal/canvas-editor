@@ -45,7 +45,9 @@ describe("Canvas", () => {
       expect(
         screen.queryByRole("button", { name: "Delete image box" }),
       ).not.toBeInTheDocument();
-      expect(screen.queryByTestId("custom-background")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("img", { name: "Your background" }),
+      ).not.toBeInTheDocument();
     });
 
     it("shows the text box when one is added", () => {
@@ -66,7 +68,7 @@ describe("Canvas", () => {
     it("shows the background image", () => {
       setup({ backgroundImage: IMAGE });
 
-      expect(screen.getByTestId("custom-background")).toHaveStyle({
+      expect(screen.getByRole("img", { name: "Your background" })).toHaveStyle({
         backgroundImage: `url(${IMAGE})`,
       });
     });
