@@ -2,15 +2,15 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import sassDts from "vite-plugin-sass-dts";
 import checker from "vite-plugin-checker";
-import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(() => ({
   build: {
     outDir: "build",
   },
+  // Resolves the @/* alias from tsconfig.json.
+  resolve: { tsconfigPaths: true },
   plugins: [
     react(),
-    tsconfigPaths(),
     checker({
       eslint: {
         useFlatConfig: true,
