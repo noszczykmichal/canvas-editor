@@ -57,8 +57,10 @@ describe("Canvas", () => {
     it("shows the image box with the image", () => {
       setup({ imageBoxBackground: IMAGE });
 
-      // The image box's <img alt=""> has the presentation role.
-      expect(screen.getByRole("presentation")).toHaveAttribute("src", IMAGE);
+      expect(screen.getByRole("img", { name: "Your upload" })).toHaveAttribute(
+        "src",
+        IMAGE,
+      );
     });
 
     it("shows the background image", () => {

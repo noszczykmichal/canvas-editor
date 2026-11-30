@@ -45,11 +45,9 @@ describe("upload flow", () => {
     expect(screen.getByTestId("backdrop")).toBeInTheDocument();
     await user.upload(fileInput, file);
 
-    // The image box's <img alt=""> has the presentation role.
-    expect(await screen.findByRole("presentation")).toHaveAttribute(
-      "src",
-      FILE_DATA_URL,
-    );
+    expect(
+      await screen.findByRole("img", { name: "Your upload" }),
+    ).toHaveAttribute("src", FILE_DATA_URL);
     expect(imageButton).toBeDisabled();
     expect(screen.queryByTestId("custom-background")).not.toBeInTheDocument();
     await expectBackdropClosed();

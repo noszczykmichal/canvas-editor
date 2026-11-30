@@ -40,11 +40,13 @@ const setup = () => {
 };
 
 describe("ImageBox", () => {
-  it("shows the image from the store as a decorative image", () => {
+  it("shows the image from the store with an alt text", () => {
     setup();
 
-    // alt="" gives the image the presentation role.
-    expect(screen.getByRole("presentation")).toHaveAttribute("src", IMAGE);
+    expect(screen.getByRole("img", { name: "Your upload" })).toHaveAttribute(
+      "src",
+      IMAGE,
+    );
   });
 
   it("removes the image from the store when the delete button is clicked", async () => {
@@ -100,7 +102,7 @@ describe("ImageBox", () => {
       const { wrapper } = setup();
 
       expect(wrapper).toHaveStyle({ width: "100px", height: "100px" });
-      expect(screen.getByRole("presentation")).toHaveStyle({
+      expect(screen.getByRole("img", { name: "Your upload" })).toHaveStyle({
         width: "100px",
         height: "100px",
       });
@@ -118,7 +120,7 @@ describe("ImageBox", () => {
       });
 
       expect(wrapper).toHaveStyle({ width: "150px", height: "180px" });
-      expect(screen.getByRole("presentation")).toHaveStyle({
+      expect(screen.getByRole("img", { name: "Your upload" })).toHaveStyle({
         width: "150px",
         height: "180px",
       });
