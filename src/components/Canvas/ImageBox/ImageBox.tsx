@@ -85,7 +85,7 @@ export default function ImageBox() {
           isSelected && "image-content--selected",
         )}
         style={{ width: size.width, height: size.height }}
-        alt=""
+        alt="Your upload"
       />
     </div>
   );

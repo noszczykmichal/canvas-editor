@@ -24,6 +24,8 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, typecheck, 
 
 Tests use Vitest + jsdom + Testing Library, configured in `vitest.config.mts` (kept separate from `vite.config.mts` so the eslint/checker plugins don't run during tests). Test files are `src/**/*.{test,spec}.{ts,tsx}`. Vitest globals are off, so import `describe`/`it`/`expect` from `vitest`. `src/setupTests.ts` loads jest-dom matchers, runs RTL `cleanup`, and creates the `#modals-root` portal target that `Layout` needs (normally provided by `index.html`). Components read from `CanvasContext`, so render them inside `CanvasContextProvider`.
 
+Unit tests sit next to the component (`X.test.tsx`) and render only that component with a preloaded store (`makeStore({ ui: { ...defaults, ...overrides } })`), checking its own rendering and the actions it dispatches (spy on `store.dispatch`). User flows that span several components (e.g. sidebar → modal → canvas) go in `src/integration/` and render the whole `App`. Query elements in this order: `getByRole` → `getByLabelText` → `getByText` → `getByTestId`.
+
 ESLint and type-checking also run inside Vite (`vite-plugin-eslint`, `vite-plugin-checker`), so lint errors surface in the dev server/build output.
 
 ## Code style
