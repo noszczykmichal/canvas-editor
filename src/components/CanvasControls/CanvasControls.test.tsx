@@ -50,7 +50,12 @@ interface Snapshot {
 const setup = ({
   ui = { isTextFieldAdded: true },
   elements = createCanvasElements(),
-}: { ui?: Partial<UiState>; elements?: CanvasElements } = {}) => {
+  withContainer = true,
+}: {
+  ui?: Partial<UiState>;
+  elements?: CanvasElements;
+  withContainer?: boolean;
+} = {}) => {
   const user = userEvent.setup();
   const defaults = makeStore().getState().ui;
   const store = makeStore({ ui: { ...defaults, ...ui } });
@@ -58,7 +63,7 @@ const setup = ({
 
   const context = {
     fileInputRef: { current: null },
-    canvasContainerRef: { current: elements.container },
+    canvasContainerRef: { current: withContainer ? elements.container : null },
     textAreaRef: { current: elements.textArea },
     textAreaDivCloneRef: { current: elements.textAreaClone },
     addTextButtonRef: { current: null },
@@ -262,6 +267,19 @@ describe("CanvasControls export", () => {
       expect(link.href).toBe("blob:poster");
     });
 
+    it("closes the backdrop without saving when the PNG can't be encoded", async () => {
+      const { showSaveFilePicker } = mockSaveFilePicker();
+      vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(
+        (callback) => callback(null),
+      );
+      const { user, store, exportButton } = setup();
+
+      await user.click(exportButton);
+
+      expect(store.getState().ui.isBackdropOpen).toBe(false);
+      expect(showSaveFilePicker).not.toHaveBeenCalled();
+    });
+
     it("closes the backdrop when saving fails, e.g. the picker is cancelled", async () => {
       const { showSaveFilePicker } = mockSaveFilePicker();
       showSaveFilePicker.mockRejectedValue(
@@ -279,8 +297,20 @@ describe("CanvasControls export", () => {
     });
   });
 
-  // html2canvas can throw (e.g. a tainted image). The canvas must not stay
-  // pinned with the text field hidden, and the backdrop must close.
+  // The canvas container ref is always attached in the app; without it
+  // there is nothing to capture.
+  it("does nothing without a canvas to capture", async () => {
+    const { user, dispatchSpy, exportButton } = setup({ withContainer: false });
+
+    await user.click(exportButton);
+
+    expect(html2canvasMock).not.toHaveBeenCalled();
+    expect(dispatchSpy).not.toHaveBeenCalled();
+  });
+
+  // html2canvas can throw (e.g. a tainted image) and a 2d context may be
+  // unavailable. The canvas must not stay pinned with the text field hidden,
+  // and the backdrop must close.
   describe("when the capture fails", () => {
     it("restores the canvas and closes the backdrop", async () => {
       html2canvasMock.mockRejectedValue(new Error("capture failed"));
@@ -297,6 +327,21 @@ describe("CanvasControls export", () => {
       expect(container.style.height).toBe("unset");
       expect(textArea!.style.display).toBe("unset");
       expect(textAreaClone!.style.display).toBe("none");
+    });
+
+    it("restores the canvas and closes the backdrop without a 2d context", async () => {
+      vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      const { user, store, container, textArea, exportButton } = setup();
+
+      await user.click(exportButton);
+
+      await waitFor(() => expect(consoleError).toHaveBeenCalled());
+      expect(store.getState().ui.isBackdropOpen).toBe(false);
+      expect(container.style.width).toBe("unset");
+      expect(textArea!.style.display).toBe("unset");
     });
   });
 });
