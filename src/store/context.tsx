@@ -10,6 +10,7 @@ interface CanvasContextProps {
   textAreaDivCloneRef: RefObject<HTMLDivElement | null>;
   addTextButtonRef: RefObject<HTMLButtonElement | null>;
   addImageButtonRef: RefObject<HTMLButtonElement | null>;
+  resetButtonRef: RefObject<HTMLButtonElement | null>;
 }
 
 const CanvasContext = createContext<CanvasContextProps>({
@@ -19,6 +20,7 @@ const CanvasContext = createContext<CanvasContextProps>({
   textAreaDivCloneRef: { current: null } as RefObject<HTMLDivElement | null>,
   addTextButtonRef: { current: null } as RefObject<HTMLButtonElement | null>,
   addImageButtonRef: { current: null } as RefObject<HTMLButtonElement | null>,
+  resetButtonRef: { current: null } as RefObject<HTMLButtonElement | null>,
 });
 
 interface CanvasContextProviderProps {
@@ -34,6 +36,7 @@ export function CanvasContextProvider({
   const textAreaDivCloneRef = useRef<HTMLDivElement>(null);
   const addTextButtonRef = useRef<HTMLButtonElement>(null);
   const addImageButtonRef = useRef<HTMLButtonElement>(null);
+  const resetButtonRef = useRef<HTMLButtonElement>(null);
 
   const context = useMemo(
     () => ({
@@ -43,6 +46,7 @@ export function CanvasContextProvider({
       textAreaDivCloneRef,
       addTextButtonRef,
       addImageButtonRef,
+      resetButtonRef,
     }),
     [],
   );

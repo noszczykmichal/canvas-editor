@@ -4,15 +4,17 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 
 import { CanvasContextProvider } from "@/store/context";
-import { makeStore } from "@/store/store";
+import { makeStore, type RootState } from "@/store/store";
 import App from "@/App";
+
+type UiState = RootState["ui"];
 
 const IMAGE = "data:image/png;base64,AAAA";
 
 // The reset flow spans the sidebar, the portalled modal/backdrop and the
 // canvas, so it is tested through the whole app, starting with a text box,
 // an image and a background on the canvas.
-const setup = () => {
+const setup = (ui: Partial<UiState> = {}) => {
   const user = userEvent.setup();
   const defaults = makeStore().getState().ui;
   render(
@@ -23,6 +25,7 @@ const setup = () => {
           isTextFieldAdded: true,
           imageBoxBackground: IMAGE,
           backgroundImage: IMAGE,
+          ...ui,
         },
       })}
     >
@@ -34,16 +37,15 @@ const setup = () => {
 
   // The modal has its own "Reset" button, so the sidebar one is looked up
   // inside <main> (the modal is portalled outside it).
-  const resetButton = within(screen.getByRole("main")).getByRole("button", {
-    name: "Reset",
-  });
+  const main = screen.getByRole("main");
+  const resetButton = within(main).getByRole("button", { name: "Reset" });
 
   const openDialog = async () => {
     await user.click(resetButton);
     return screen.getByRole("dialog", { name: "Warning" });
   };
 
-  return { user, resetButton, openDialog };
+  return { user, main, resetButton, openDialog };
 };
 
 // The dialog and backdrop unmount after a 300ms exit transition.
@@ -78,33 +80,98 @@ describe("reset flow", () => {
     expect(screen.getByTestId("backdrop")).toBeInTheDocument();
   });
 
-  describe("closing without resetting", () => {
-    it("closes on Cancel and keeps the content", async () => {
-      const { user, openDialog } = setup();
+  describe("focus", () => {
+    // jsdom and user-event ignore inert, so the trap itself is checked
+    // through the attribute; the browser keeps focus out of <main>.
+    it("makes the rest of the page inert while the dialog is open", async () => {
+      const { user, main, openDialog } = setup();
+      expect(main).not.toHaveAttribute("inert");
+
       const dialog = await openDialog();
+      expect(main).toHaveAttribute("inert");
 
       await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-
-      await expectClosed();
-      expectContentKept();
+      expect(main).not.toHaveAttribute("inert");
     });
 
-    it("closes on the close button and keeps the content", async () => {
+    it("moves focus to Cancel when the dialog opens", async () => {
+      const { openDialog } = setup();
+
+      const dialog = await openDialog();
+
+      expect(
+        within(dialog).getByRole("button", { name: "Cancel" }),
+      ).toHaveFocus();
+    });
+
+    it("moves focus to the text control after a confirmed reset", async () => {
       const { user, openDialog } = setup();
       const dialog = await openDialog();
 
-      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+      await user.click(within(dialog).getByRole("button", { name: "Reset" }));
 
+      expect(screen.getByRole("button", { name: "text" })).toHaveFocus();
+    });
+
+    it("ignores Escape while the dialog is closed", async () => {
+      const { user } = setup();
+      const textArea = screen.getByRole("textbox");
+      await user.click(textArea);
+
+      await user.keyboard("{Escape}");
+
+      expect(textArea).toHaveFocus();
+    });
+
+    // The backdrop also covers the native file picker and save dialog.
+    it("leaves focus alone when the backdrop is closed without the dialog", async () => {
+      const { user, resetButton } = setup({ isBackdropOpen: true });
+
+      await user.click(screen.getByTestId("backdrop"));
+
+      await expectClosed();
+      expect(resetButton).not.toHaveFocus();
+    });
+  });
+
+  describe("closing without resetting", () => {
+    it.each([
+      ["Cancel", "Cancel"],
+      ["the close button", "Close"],
+    ])(
+      "closes on %s, keeps the content and returns focus to Reset",
+      async (_name, buttonName) => {
+        const { user, resetButton, openDialog } = setup();
+        const dialog = await openDialog();
+
+        await user.click(
+          within(dialog).getByRole("button", { name: buttonName }),
+        );
+
+        expect(resetButton).toHaveFocus();
+        await expectClosed();
+        expectContentKept();
+      },
+    );
+
+    it("closes on Escape, keeps the content and returns focus to Reset", async () => {
+      const { user, resetButton, openDialog } = setup();
+      await openDialog();
+
+      await user.keyboard("{Escape}");
+
+      expect(resetButton).toHaveFocus();
       await expectClosed();
       expectContentKept();
     });
 
-    it("closes on a backdrop click and keeps the content", async () => {
-      const { user, openDialog } = setup();
+    it("closes on a backdrop click, keeps the content and returns focus to Reset", async () => {
+      const { user, resetButton, openDialog } = setup();
       await openDialog();
 
       await user.click(screen.getByTestId("backdrop"));
 
+      expect(resetButton).toHaveFocus();
       await expectClosed();
       expectContentKept();
     });
