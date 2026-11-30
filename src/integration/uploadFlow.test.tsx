@@ -25,7 +25,7 @@ const setup = () => {
 
   return {
     user,
-    fileInput: screen.getByTestId("file-input") as HTMLInputElement,
+    fileInput: screen.getByTestId<HTMLInputElement>("file-input"),
     imageButton: screen.getByRole("button", { name: "image" }),
     backgroundButton: screen.getByRole("button", { name: "background" }),
   };

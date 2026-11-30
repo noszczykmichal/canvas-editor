@@ -3,7 +3,10 @@ import { RefObject } from "react";
 import useDrag from "@/hooks/useDrag";
 import type { CanvasBoxType } from "@/utils/types";
 
-type Size = { width: number; height: number };
+interface Size {
+  width: number;
+  height: number;
+}
 
 const MIN_WIDTH = 100;
 const MIN_HEIGHT = 50;

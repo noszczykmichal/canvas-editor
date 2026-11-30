@@ -32,7 +32,7 @@ const setup = (ui: Partial<UiState> = {}) => {
     user,
     store,
     dispatchSpy,
-    fileInput: screen.getByTestId("file-input") as HTMLInputElement,
+    fileInput: screen.getByTestId<HTMLInputElement>("file-input"),
   };
 };
 
