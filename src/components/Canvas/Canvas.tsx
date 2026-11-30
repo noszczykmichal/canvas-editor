@@ -1,4 +1,4 @@
-import { useEffect, useContext, ChangeEvent } from "react";
+import { useContext, ChangeEvent } from "react";
 
 import useFocusBack from "@/hooks/useFocusBack";
 import CanvasContext from "@/store/context";
@@ -10,8 +10,7 @@ import "@/components/Canvas/Canvas.scss";
 
 export default function Canvas() {
   const { fileInputRef, canvasContainerRef } = useContext(CanvasContext);
-  const { setBackgroundImage, setImageBoxBackground, setIsBackdropOpen } =
-    uiSliceActions;
+  const { setBackgroundImage, setImageBoxBackground } = uiSliceActions;
   const isTextFieldAdded = useAppSelector((state) => state.ui.isTextFieldAdded);
   const backgroundImage = useAppSelector((state) => state.ui.backgroundImage);
   const imageBoxBackground = useAppSelector(
@@ -42,12 +41,6 @@ export default function Canvas() {
       reader.readAsDataURL(file);
     }
   };
-
-  useEffect(() => {
-    fileInputRef.current?.addEventListener("focusout", () =>
-      dispatch(setIsBackdropOpen(false)),
-    );
-  }, [dispatch, setIsBackdropOpen, fileInputRef]);
 
   return (
     <>
