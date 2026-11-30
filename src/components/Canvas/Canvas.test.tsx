@@ -122,13 +122,5 @@ describe("Canvas", () => {
         uiSliceActions.setIsBackdropOpen(false),
       );
     });
-
-    it("closes the backdrop when the input loses focus", () => {
-      const { store, fileInput } = setup({ isBackdropOpen: true });
-
-      fireEvent.focusOut(fileInput);
-
-      expect(store.getState().ui.isBackdropOpen).toBe(false);
-    });
   });
 });

@@ -46,6 +46,12 @@ describe("useMove", () => {
     expect(result.current).toEqual({ x: 30, y: 20 });
   });
 
+  it("stays at its initial value while the handle isn't rendered", () => {
+    const { result } = renderHook(() => useMove({ current: null }));
+
+    expect(result.current).toEqual({ x: 0, y: 0 });
+  });
+
   it("disables browser touch panning on the handle", () => {
     const handle = createHandle();
     renderHook(() => useMove({ current: handle }));

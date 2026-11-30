@@ -1,4 +1,4 @@
-import { useEffect, useContext, ChangeEvent } from "react";
+import { useContext, ChangeEvent } from "react";
 
 import useFocusBack from "@/hooks/useFocusBack";
 import CanvasContext from "@/store/context";
@@ -10,8 +10,7 @@ import "@/components/Canvas/Canvas.scss";
 
 export default function Canvas() {
   const { fileInputRef, canvasContainerRef } = useContext(CanvasContext);
-  const { setBackgroundImage, setImageBoxBackground, setIsBackdropOpen } =
-    uiSliceActions;
+  const { setBackgroundImage, setImageBoxBackground } = uiSliceActions;
   const isTextFieldAdded = useAppSelector((state) => state.ui.isTextFieldAdded);
   const backgroundImage = useAppSelector((state) => state.ui.backgroundImage);
   const imageBoxBackground = useAppSelector(
@@ -43,14 +42,6 @@ export default function Canvas() {
     }
   };
 
-  useEffect(() => {
-    if (fileInputRef.current) {
-      fileInputRef.current?.addEventListener("focusout", () =>
-        dispatch(setIsBackdropOpen(false)),
-      );
-    }
-  }, [dispatch, setIsBackdropOpen, fileInputRef]);
-
   return (
     <>
       {/* Hidden (display: none) and opened by the controls, hence the test
@@ -74,11 +65,7 @@ export default function Canvas() {
             // is exposed as an image.
             role="img"
             aria-label="Your background"
-            style={{
-              backgroundImage: backgroundImage
-                ? `url(${backgroundImage})`
-                : "none",
-            }}
+            style={{ backgroundImage: `url(${backgroundImage})` }}
           />
         )}
 
