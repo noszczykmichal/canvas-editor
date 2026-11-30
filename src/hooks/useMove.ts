@@ -2,7 +2,10 @@ import { RefObject } from "react";
 
 import useDrag from "@/hooks/useDrag";
 
-type Position = { x: number; y: number };
+interface Position {
+  x: number;
+  y: number;
+}
 
 const move = (start: Position, dx: number, dy: number): Position => ({
   x: start.x + dx,

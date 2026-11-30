@@ -14,13 +14,13 @@ interface CanvasContextProps {
 }
 
 const CanvasContext = createContext<CanvasContextProps>({
-  fileInputRef: { current: null } as RefObject<HTMLInputElement | null>,
-  canvasContainerRef: { current: null } as RefObject<HTMLDivElement | null>,
-  textAreaRef: { current: null } as RefObject<HTMLTextAreaElement | null>,
-  textAreaDivCloneRef: { current: null } as RefObject<HTMLDivElement | null>,
-  addTextButtonRef: { current: null } as RefObject<HTMLButtonElement | null>,
-  addImageButtonRef: { current: null } as RefObject<HTMLButtonElement | null>,
-  resetButtonRef: { current: null } as RefObject<HTMLButtonElement | null>,
+  fileInputRef: { current: null },
+  canvasContainerRef: { current: null },
+  textAreaRef: { current: null },
+  textAreaDivCloneRef: { current: null },
+  addTextButtonRef: { current: null },
+  addImageButtonRef: { current: null },
+  resetButtonRef: { current: null },
 });
 
 interface CanvasContextProviderProps {

@@ -35,38 +35,28 @@ export default function ControlButton({ label, icon }: ControlData) {
     fileInputRef?.current?.setAttribute("data-source", "background");
   };
 
-  // Each control is disabled while its element is on the canvas. TextArea and
-  // ImageBox focus their control through the ref after being deleted.
+  // Each control is disabled while its element is on the canvas.
   const controls: Record<
     ControlsIcons,
-    {
-      onClick: () => void;
-      isDisabled: boolean;
-      ref?: RefObject<HTMLButtonElement | null>;
-    }
+    { onClick: () => void; isDisabled: boolean }
   > = {
-    textArea: {
-      onClick: textAreaHandler,
-      isDisabled: isTextFieldAdded,
-      ref: addTextButtonRef,
-    },
-    image: {
-      onClick: imageHandler,
-      isDisabled: !!imageBoxBackground,
-      ref: addImageButtonRef,
-    },
-    background: {
-      onClick: backgroundHandler,
-      isDisabled: !!backgroundImage,
-    },
+    textArea: { onClick: textAreaHandler, isDisabled: isTextFieldAdded },
+    image: { onClick: imageHandler, isDisabled: !!imageBoxBackground },
+    background: { onClick: backgroundHandler, isDisabled: !!backgroundImage },
   };
   const control = controls[icon];
+  // TextArea and ImageBox focus their control through these refs after being
+  // deleted. Kept apart from `controls` so reading its values isn't seen as
+  // reading a ref during render (react-hooks/refs).
+  const buttonRefs: Partial<
+    Record<ControlsIcons, RefObject<HTMLButtonElement | null>>
+  > = { textArea: addTextButtonRef, image: addImageButtonRef };
 
   return (
     <button
       type="button"
       className="control-button"
-      ref={control.ref}
+      ref={buttonRefs[icon]}
       onClick={control.onClick}
       disabled={control.isDisabled}
     >

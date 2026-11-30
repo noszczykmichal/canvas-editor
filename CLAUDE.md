@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Canvas Editor: a React 18 + TypeScript + Vite single-page app for composing posters (background image, one movable/resizable image box, one movable/resizable text area with a color palette) and exporting them as a 1080×1350 PNG. Hosted on Firebase Hosting (serves `build/`, SPA rewrite to `index.html`).
+Canvas Editor: a React 19 + TypeScript + Vite single-page app for composing posters (background image, one movable/resizable image box, one movable/resizable text area with a color palette) and exporting them as a 1080×1350 PNG. Hosted on Firebase Hosting (serves `build/`, SPA rewrite to `index.html`).
 
 ## Commands
 
@@ -14,7 +14,7 @@ Package manager is **pnpm**.
 - `pnpm run dev` — dev server on port 3000 (`--host`, so exposed on LAN)
 - `pnpm run build` — `tsc` type-check, then `vite build` into `build/` (not `dist/`)
 - `pnpm run serve` — preview the production build
-- `pnpm run lint` / `pnpm run lint:fix` — ESLint (airbnb + airbnb-typescript + prettier)
+- `pnpm run lint` / `pnpm run lint:fix` — ESLint 9 flat config in `eslint.config.mjs` (airbnb via `eslint-config-airbnb-extended`, typescript-eslint, prettier)
 - `pnpm run typecheck` — `tsc --noEmit`
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, typecheck, tests and build on every PR to `main` and every push to `main`. PRs then deploy to a temporary Firebase preview channel (URL posted as a PR comment); pushes to `main` deploy to the live site. Both deploys use the `FIREBASE_SERVICE_ACCOUNT_CANVAS_EDITOR_44294` repository secret, created by `firebase init hosting:github`.
@@ -26,14 +26,14 @@ Tests use Vitest + jsdom + Testing Library, configured in `vitest.config.mts` (k
 
 Unit tests sit next to the component (`X.test.tsx`) and render only that component with a preloaded store (`makeStore({ ui: { ...defaults, ...overrides } })`), checking its own rendering and the actions it dispatches (spy on `store.dispatch`). User flows that span several components (e.g. sidebar → modal → canvas) go in `src/integration/` and render the whole `App`. Query elements in this order: `getByRole` → `getByLabelText` → `getByText` → `getByTestId`.
 
-ESLint and type-checking also run inside Vite (`vite-plugin-eslint`, `vite-plugin-checker`), so lint errors surface in the dev server/build output.
+ESLint and type-checking also run inside Vite (`vite-plugin-checker`), so lint errors surface in the dev server/build output. ESLint stays on v9 until eslint-plugin-react, jsx-a11y and import support v10.
 
 ## Code style
 
 - Prettier: double quotes, semicolons, trailing commas everywhere, 2-space indent, 80 cols. ESLint enforces double quotes and prettier formatting as errors.
 - Components are function declarations exported inline: `export default function Name() {}`. Unused args must be prefixed with `_`.
-- All imports from `src/` use the `@/*` alias, never relative paths, including same-folder files and stylesheets (e.g. `@/App`, `@/components/Canvas/TextArea/TextArea.scss`). ESLint resolves it through `eslint-import-resolver-typescript`. SCSS files use relative `@use "../../sassStyles/variables" as vars;` (and `mixins`).
-- Each component lives in its own folder with a co-located `.scss` file imported as a plain side-effect import (`import "./X.scss"`) using BEM-ish global class names. `vite-plugin-sass-dts` generates `*.scss.d.ts` files (gitignored) — don't edit or commit them.
+- All imports from `src/` use the `@/*` alias, never relative paths, including same-folder files and stylesheets (e.g. `@/App`, `@/components/Canvas/TextArea/TextArea.scss`). ESLint (`import-x`) resolves it through the TypeScript resolver bundled with airbnb-extended. SCSS files use relative `@use "../../sassStyles/variables" as vars;` (and `mixins`).
+- Each component lives in its own folder with a co-located `.scss` file imported as a plain side-effect import (`import "@/components/.../X.scss"`) using BEM-ish global class names. `vite-plugin-sass-dts` generates `*.scss.d.ts` files (gitignored) — don't edit or commit them.
 
 ## Git
 

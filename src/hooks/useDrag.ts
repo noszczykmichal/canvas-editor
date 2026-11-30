@@ -20,7 +20,7 @@ const useDrag = <T>(
     }
 
     // Without this, touch drags scroll the page and fire pointercancel.
-    el.style.touchAction = "none";
+    el.style.setProperty("touch-action", "none");
 
     const onPointerDown = (down: PointerEvent) => {
       down.preventDefault();

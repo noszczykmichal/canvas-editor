@@ -39,13 +39,13 @@ const createCanvasElements = ({ withTextArea = true } = {}) => {
 type CanvasElements = ReturnType<typeof createCanvasElements>;
 
 // What the DOM looked like while html2canvas was capturing it.
-type Snapshot = {
+interface Snapshot {
   width: string;
   height: string;
   textAreaDisplay?: string;
   cloneDisplay?: string;
   cloneText?: string;
-};
+}
 
 const setup = ({
   ui = { isTextFieldAdded: true },

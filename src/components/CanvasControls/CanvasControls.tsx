@@ -52,7 +52,7 @@ export default function CanvasControls() {
       await writable.close();
     } catch (error) {
       handleFocusBack();
-      // eslint-disable-next-line prettier/prettier, no-console
+      // eslint-disable-next-line no-console
       console.error("Error saving file:", error);
     }
   };
