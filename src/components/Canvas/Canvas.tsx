@@ -53,6 +53,8 @@ export default function Canvas() {
 
   return (
     <>
+      {/* Hidden (display: none) and opened by the controls, hence the test
+      id; the same goes for the decorative background below. */}
       <input
         type="file"
         accept="image/*"
@@ -60,6 +62,7 @@ export default function Canvas() {
         ref={fileInputRef}
         onChange={handleInputFileChange}
         onClick={addWindowListener}
+        data-testid="file-input"
       />
       <div className="canvas-container" ref={canvasContainerRef}>
         {isTextFieldAdded && <div className="text-field-background" />}
@@ -67,6 +70,7 @@ export default function Canvas() {
         {backgroundImage && (
           <div
             className="custom-background"
+            data-testid="custom-background"
             style={{
               backgroundImage: backgroundImage
                 ? `url(${backgroundImage})`
