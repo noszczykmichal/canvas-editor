@@ -58,22 +58,19 @@ export default function CanvasControls() {
   };
 
   const handleDownload = async () => {
-    if (!canvasContainerRef.current) {
+    const canvasEl = canvasContainerRef.current;
+    if (!canvasEl) {
       return;
     }
     addWindowListener();
+    const textAreaEl = textAreaRef.current;
+    const textAreaDivEl = textAreaDivCloneRef.current;
 
     /* setting a fixed height and width for canvas- turns out html2canvas needs that to generate clear and unblurred images */
-    const canvasEl = canvasContainerRef.current;
-    const canvasRealHight = canvasEl.clientHeight;
-    const canvasRealWidth = canvasEl?.clientWidth;
-    canvasEl.style.height = `${canvasRealHight}px`;
-    canvasEl.style.width = `${canvasRealWidth}px`;
+    canvasEl.style.height = `${canvasEl.clientHeight}px`;
+    canvasEl.style.width = `${canvasEl.clientWidth}px`;
     /* if textArea is added, replacing it with div because text inside text area seems to be cut of in some unexpected places  */
-    if (textAreaRef.current && textAreaDivCloneRef) {
-      const textAreaEl = textAreaRef.current;
-      const textAreaDivEl = textAreaDivCloneRef.current as HTMLDivElement;
-
+    if (textAreaEl && textAreaDivEl) {
       textAreaDivEl.innerText = textAreaEl.value;
       textAreaEl.style.display = "none";
       textAreaDivEl.style.display = "block";
@@ -81,36 +78,46 @@ export default function CanvasControls() {
 
     const SCALE_FACTOR = 2;
 
-    const canvas = await html2canvas(canvasContainerRef!.current!, {
-      useCORS: true,
-      backgroundColor: null,
-      scale: SCALE_FACTOR,
-    });
+    // The canvas and the text field are restored in finally, so a failed
+    // capture doesn't leave them pinned and swapped. The save dialog never
+    // opens then, so the backdrop has to be closed here too.
+    try {
+      const canvas = await html2canvas(canvasEl, {
+        useCORS: true,
+        backgroundColor: null,
+        scale: SCALE_FACTOR,
+      });
 
-    const finalCanvas = document.createElement("canvas");
-    finalCanvas.width = 1080;
-    finalCanvas.height = 1350;
+      const finalCanvas = document.createElement("canvas");
+      finalCanvas.width = 1080;
+      finalCanvas.height = 1350;
 
-    const ctx = finalCanvas.getContext("2d");
-    if (!ctx) return;
-
-    ctx.drawImage(canvas, 0, 0, 1080, 1350);
-
-    finalCanvas.toBlob((blob) => {
-      if (blob) {
-        saveImage(blob);
+      const ctx = finalCanvas.getContext("2d");
+      if (!ctx) {
+        throw new Error("2d canvas context is unavailable");
       }
-    }, "image/png");
 
-    canvasEl.style.height = "unset";
-    canvasEl.style.width = "unset";
+      ctx.drawImage(canvas, 0, 0, 1080, 1350);
 
-    if (textAreaRef.current && textAreaDivCloneRef) {
-      const textAreaEl = textAreaRef.current;
-      const textAreaDivEl = textAreaDivCloneRef.current as HTMLDivElement;
+      finalCanvas.toBlob((blob) => {
+        if (blob) {
+          saveImage(blob);
+          return;
+        }
+        handleFocusBack();
+      }, "image/png");
+    } catch (error) {
+      handleFocusBack();
+      // eslint-disable-next-line no-console
+      console.error("Error exporting image:", error);
+    } finally {
+      canvasEl.style.height = "unset";
+      canvasEl.style.width = "unset";
 
-      textAreaEl.style.display = "unset";
-      textAreaDivEl.style.display = "none";
+      if (textAreaEl && textAreaDivEl) {
+        textAreaEl.style.display = "unset";
+        textAreaDivEl.style.display = "none";
+      }
     }
   };
 
