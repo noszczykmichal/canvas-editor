@@ -9,21 +9,12 @@ interface ControlIconProps {
 }
 
 export default function ControlIcon({ iconType }: ControlIconProps) {
-  let content;
+  // Every ControlsIcons value has an entry, so there's no fallback case.
+  const icons: Record<ControlsIcons, React.JSX.Element> = {
+    textArea: <TextIcon className="control-svg" />,
+    image: <ImageField className="control-svg" />,
+    background: <BackgroundImage className="control-svg" />,
+  };
 
-  switch (iconType) {
-    case "textArea":
-      content = <TextIcon className="control-svg" />;
-      break;
-    case "image":
-      content = <ImageField className="control-svg" />;
-      break;
-    case "background":
-      content = <BackgroundImage className="control-svg" />;
-      break;
-    default:
-      content = null;
-  }
-
-  return content;
+  return icons[iconType];
 }

@@ -44,11 +44,9 @@ export default function Canvas() {
   };
 
   useEffect(() => {
-    if (fileInputRef.current) {
-      fileInputRef.current?.addEventListener("focusout", () =>
-        dispatch(setIsBackdropOpen(false)),
-      );
-    }
+    fileInputRef.current?.addEventListener("focusout", () =>
+      dispatch(setIsBackdropOpen(false)),
+    );
   }, [dispatch, setIsBackdropOpen, fileInputRef]);
 
   return (
@@ -74,11 +72,7 @@ export default function Canvas() {
             // is exposed as an image.
             role="img"
             aria-label="Your background"
-            style={{
-              backgroundImage: backgroundImage
-                ? `url(${backgroundImage})`
-                : "none",
-            }}
+            style={{ backgroundImage: `url(${backgroundImage})` }}
           />
         )}
 
