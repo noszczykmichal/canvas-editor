@@ -42,7 +42,9 @@ describe("Canvas", () => {
       setup();
 
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-      expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Delete image box" }),
+      ).not.toBeInTheDocument();
       expect(screen.queryByTestId("custom-background")).not.toBeInTheDocument();
     });
 
@@ -55,6 +57,7 @@ describe("Canvas", () => {
     it("shows the image box with the image", () => {
       setup({ imageBoxBackground: IMAGE });
 
+      // The image box's <img alt=""> has the presentation role.
       expect(screen.getByRole("presentation")).toHaveAttribute("src", IMAGE);
     });
 

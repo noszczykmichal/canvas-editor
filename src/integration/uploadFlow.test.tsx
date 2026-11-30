@@ -45,6 +45,7 @@ describe("upload flow", () => {
     expect(screen.getByTestId("backdrop")).toBeInTheDocument();
     await user.upload(fileInput, file);
 
+    // The image box's <img alt=""> has the presentation role.
     expect(await screen.findByRole("presentation")).toHaveAttribute(
       "src",
       FILE_DATA_URL,
@@ -64,7 +65,9 @@ describe("upload flow", () => {
       backgroundImage: `url(${FILE_DATA_URL})`,
     });
     expect(backgroundButton).toBeDisabled();
-    expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete image box" }),
+    ).not.toBeInTheDocument();
     await expectBackdropClosed();
   });
 
@@ -93,7 +96,9 @@ describe("upload flow", () => {
     fireEvent.focus(window);
 
     await expectBackdropClosed();
-    expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete image box" }),
+    ).not.toBeInTheDocument();
     expect(imageButton).toBeEnabled();
   });
 });
