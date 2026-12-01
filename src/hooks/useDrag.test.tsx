@@ -1,10 +1,51 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { describe, expect, it } from "vitest";
 import { act, fireEvent, renderHook } from "@testing-library/react";
 
 import useMove from "@/hooks/useMove";
-import CanvasContext from "@/store/context";
 import useResize from "@/hooks/useResize";
+import CanvasContext from "@/store/context";
+
+interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const stubRect = (rect: Rect) => {
+  const el = document.createElement("div");
+  el.getBoundingClientRect = () => rect as DOMRect;
+  return el;
+};
+
+// jsdom has no layout, so the rects are stubbed: a 500×600 canvas with its
+// top-left corner at (0, 0), and the given box.
+const renderOnCanvas = <T,>(
+  useHook: (boxRef: RefObject<HTMLDivElement | null>) => T,
+  boxRect: Rect,
+) => {
+  const box = stubRect(boxRect);
+  const context = {
+    fileInputRef: { current: null },
+    canvasContainerRef: {
+      current: stubRect({ left: 0, top: 0, right: 500, bottom: 600 }),
+    },
+    textAreaRef: { current: null },
+    textAreaDivCloneRef: { current: null },
+    addTextButtonRef: { current: null },
+    addImageButtonRef: { current: null },
+    resetButtonRef: { current: null },
+  };
+
+  return renderHook(() => useHook({ current: box }), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <CanvasContext.Provider value={context}>
+        {children}
+      </CanvasContext.Provider>
+    ),
+  });
+};
 
 const createHandle = () => {
   const handle = document.createElement("button");
@@ -68,35 +109,12 @@ describe("useMove", () => {
   });
 
   describe("on the canvas", () => {
-    // jsdom has no layout, so both rects are stubbed: a 500×600 canvas with
-    // a 100×100 box whose top-left corner is at (100, 200).
+    // A 100×100 box with its top-left corner at (100, 200).
     const setupOnCanvas = () => {
       const handle = createHandle();
-      const canvas = document.createElement("div");
-      canvas.getBoundingClientRect = () =>
-        ({ left: 0, top: 0, right: 500, bottom: 600 }) as DOMRect;
-      const box = document.createElement("div");
-      box.getBoundingClientRect = () =>
-        ({ left: 100, top: 200, right: 200, bottom: 300 }) as DOMRect;
-
-      const context = {
-        fileInputRef: { current: null },
-        canvasContainerRef: { current: canvas },
-        textAreaRef: { current: null },
-        textAreaDivCloneRef: { current: null },
-        addTextButtonRef: { current: null },
-        addImageButtonRef: { current: null },
-        resetButtonRef: { current: null },
-      };
-      const { result } = renderHook(
-        () => useMove({ current: handle }, { current: box }),
-        {
-          wrapper: ({ children }: { children: ReactNode }) => (
-            <CanvasContext.Provider value={context}>
-              {children}
-            </CanvasContext.Provider>
-          ),
-        },
+      const { result } = renderOnCanvas(
+        (boxRef) => useMove({ current: handle }, boxRef),
+        { left: 100, top: 200, right: 200, bottom: 300 },
       );
 
       return { handle, result };
@@ -141,18 +159,21 @@ describe("useResize", () => {
     const handle = createHandle();
 
     expect(
-      renderHook(() => useResize({ current: handle }, "image")).result.current,
+      renderHook(() =>
+        useResize({ current: handle }, "image", { current: null }),
+      ).result.current,
     ).toEqual({ width: 100, height: 100 });
     expect(
-      renderHook(() => useResize({ current: handle }, "textarea")).result
-        .current,
+      renderHook(() =>
+        useResize({ current: handle }, "textarea", { current: null }),
+      ).result.current,
     ).toEqual({ width: 320, height: 120 });
   });
 
   it("grows by the drag offset", () => {
     const handle = createHandle();
     const { result } = renderHook(() =>
-      useResize({ current: handle }, "textarea"),
+      useResize({ current: handle }, "textarea", { current: null }),
     );
 
     drag(handle, [0, 0], [50, 30]);
@@ -163,12 +184,53 @@ describe("useResize", () => {
   it("never shrinks below 100x50, measuring from the drag start", () => {
     const handle = createHandle();
     const { result } = renderHook(() =>
-      useResize({ current: handle }, "textarea"),
+      useResize({ current: handle }, "textarea", { current: null }),
     );
 
     // Overshoot past the minimum, then come back part of the way.
     drag(handle, [0, 0], [-1000, -1000], [-200, -60]);
 
     expect(result.current).toEqual({ width: 120, height: 60 });
+  });
+
+  describe("on the canvas", () => {
+    const setupOnCanvas = (boxRect: Rect) => {
+      const handle = createHandle();
+      const { result } = renderOnCanvas(
+        (boxRef) => useResize({ current: handle }, "textarea", boxRef),
+        boxRect,
+      );
+
+      return { handle, result };
+    };
+
+    it("stops growing at the right and bottom edges", () => {
+      // A 320×120 box, 100px from the right edge and 280px from the bottom.
+      const { handle, result } = setupOnCanvas({
+        left: 80,
+        top: 200,
+        right: 400,
+        bottom: 320,
+      });
+
+      drag(handle, [0, 0], [1000, 1000]);
+
+      expect(result.current).toEqual({ width: 420, height: 400 });
+    });
+
+    // Resizing doesn't move the left and top edges, so touching them must
+    // not stop the box from shrinking.
+    it("still shrinks a box that touches the left and top edges", () => {
+      const { handle, result } = setupOnCanvas({
+        left: 0,
+        top: 0,
+        right: 320,
+        bottom: 120,
+      });
+
+      drag(handle, [0, 0], [-200, -60]);
+
+      expect(result.current).toEqual({ width: 120, height: 60 });
+    });
   });
 });

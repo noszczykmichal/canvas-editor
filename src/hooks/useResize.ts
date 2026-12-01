@@ -1,6 +1,6 @@
 import { RefObject } from "react";
 
-import useDrag from "@/hooks/useDrag";
+import useDrag, { type DragLimits } from "@/hooks/useDrag";
 import type { CanvasBoxType } from "@/utils/types";
 
 interface Size {
@@ -21,9 +21,24 @@ const resize = (start: Size, dx: number, dy: number): Size => ({
   height: Math.max(MIN_HEIGHT, start.height + dy),
 });
 
+// Resizing moves only the right and bottom edges, so only those are capped
+// by the canvas. Shrinking is limited by MIN_WIDTH and MIN_HEIGHT instead.
+const resizeLimits = (gaps: DragLimits): DragLimits => ({
+  ...gaps,
+  minDx: -Infinity,
+  minDy: -Infinity,
+});
+
 export default function useResize(
   resizeHandle: RefObject<HTMLButtonElement | null>,
   resizedElementType: CanvasBoxType,
+  resizedElementRef: RefObject<HTMLDivElement | null>,
 ) {
-  return useDrag(resizeHandle, INITIAL_SIZE[resizedElementType], resize);
+  return useDrag(
+    resizeHandle,
+    INITIAL_SIZE[resizedElementType],
+    resize,
+    resizedElementRef,
+    resizeLimits,
+  );
 }
