@@ -1,14 +1,28 @@
 import { RefObject, useEffect, useRef, useState } from "react";
 
+/** How far the pointer offset may go, in px, during one drag. */
+export interface DragLimits {
+  minDx: number;
+  maxDx: number;
+  minDy: number;
+  maxDy: number;
+}
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+
 /**
  * Tracks a value that changes while `handle` is dragged. Pointer events cover
- * mouse, touch and pen. `compute` must be stable (e.g. module-level) and gets
- * the value at drag start plus the pointer offset since then.
+ * mouse, touch and pen. `compute` gets the value at drag start plus the
+ * pointer offset since then. The optional `getLimits` is called when a drag
+ * starts; its result caps that offset, and `null` leaves it uncapped. Both
+ * must be stable (module-level or memoized).
  */
 const useDrag = <T>(
   handle: RefObject<Element | null>,
   initialValue: T,
   compute: (start: T, dx: number, dy: number) => T,
+  getLimits?: () => DragLimits | null,
 ) => {
   const [value, setValue] = useState(initialValue);
   const valueRef = useRef(initialValue);
@@ -26,13 +40,17 @@ const useDrag = <T>(
       down.preventDefault();
       el.setPointerCapture(down.pointerId);
       const start = valueRef.current;
+      // Measured once: nothing else on the canvas moves during a drag.
+      const limits = getLimits?.();
 
       const onPointerMove = (move: PointerEvent) => {
-        valueRef.current = compute(
-          start,
-          move.clientX - down.clientX,
-          move.clientY - down.clientY,
-        );
+        let dx = move.clientX - down.clientX;
+        let dy = move.clientY - down.clientY;
+        if (limits) {
+          dx = clamp(dx, limits.minDx, limits.maxDx);
+          dy = clamp(dy, limits.minDy, limits.maxDy);
+        }
+        valueRef.current = compute(start, dx, dy);
         setValue(valueRef.current);
       };
 
@@ -49,7 +67,7 @@ const useDrag = <T>(
 
     el.addEventListener("pointerdown", onPointerDown);
     return () => el.removeEventListener("pointerdown", onPointerDown);
-  }, [handle, compute]);
+  }, [handle, compute, getLimits]);
 
   return value;
 };
