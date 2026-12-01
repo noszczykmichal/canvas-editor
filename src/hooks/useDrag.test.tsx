@@ -192,4 +192,45 @@ describe("useResize", () => {
 
     expect(result.current).toEqual({ width: 120, height: 60 });
   });
+
+  describe("on the canvas", () => {
+    const setupOnCanvas = (boxRect: Rect) => {
+      const handle = createHandle();
+      const { result } = renderOnCanvas(
+        (boxRef) => useResize({ current: handle }, "textarea", boxRef),
+        boxRect,
+      );
+
+      return { handle, result };
+    };
+
+    it("stops growing at the right and bottom edges", () => {
+      // A 320×120 box, 100px from the right edge and 280px from the bottom.
+      const { handle, result } = setupOnCanvas({
+        left: 80,
+        top: 200,
+        right: 400,
+        bottom: 320,
+      });
+
+      drag(handle, [0, 0], [1000, 1000]);
+
+      expect(result.current).toEqual({ width: 420, height: 400 });
+    });
+
+    // Resizing doesn't move the left and top edges, so touching them must
+    // not stop the box from shrinking.
+    it("still shrinks a box that touches the left and top edges", () => {
+      const { handle, result } = setupOnCanvas({
+        left: 0,
+        top: 0,
+        right: 320,
+        bottom: 120,
+      });
+
+      drag(handle, [0, 0], [-200, -60]);
+
+      expect(result.current).toEqual({ width: 120, height: 60 });
+    });
+  });
 });
