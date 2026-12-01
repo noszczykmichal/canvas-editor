@@ -1,7 +1,8 @@
-import { RefObject } from "react";
+import { RefObject, useCallback, useContext } from "react";
 
 import useDrag from "@/hooks/useDrag";
 import type { CanvasBoxType } from "@/utils/types";
+import CanvasContext from "@/store/context";
 
 interface Size {
   width: number;
@@ -24,6 +25,29 @@ const resize = (start: Size, dx: number, dy: number): Size => ({
 export default function useResize(
   resizeHandle: RefObject<HTMLButtonElement | null>,
   resizedElementType: CanvasBoxType,
+  resizedElementRef: RefObject<HTMLDivElement | null>,
 ) {
-  return useDrag(resizeHandle, INITIAL_SIZE[resizedElementType], resize);
+  const { canvasContainerRef } = useContext(CanvasContext);
+
+  const getLimits = useCallback(() => {
+    const canvas = canvasContainerRef.current?.getBoundingClientRect();
+    const rect = resizedElementRef.current?.getBoundingClientRect();
+    if (!canvas || !rect) {
+      return null;
+    }
+
+    return {
+      minDx: canvas.left - rect.left,
+      maxDx: canvas.right - rect.right,
+      minDy: canvas.top - rect.top,
+      maxDy: canvas.bottom - rect.bottom,
+    };
+  }, [canvasContainerRef, resizedElementRef]);
+
+  return useDrag(
+    resizeHandle,
+    INITIAL_SIZE[resizedElementType],
+    resize,
+    getLimits,
+  );
 }
