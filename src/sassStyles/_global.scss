@@ -85,3 +85,20 @@ body {
     fill: vars.$primary-75;
   }
 }
+
+@keyframes focus-shrink {
+  // No end keyframe: it animates to each element's own outline-offset.
+  from {
+    outline-offset: 10px;
+    outline-color: transparent;
+  }
+}
+
+*:focus-visible {
+  outline: 2px dashed vars.$primary-100;
+  outline-offset: 2px;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: focus-shrink 0.3s ease-out;
+  }
+}

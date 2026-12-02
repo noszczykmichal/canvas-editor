@@ -44,10 +44,6 @@
       background-color: vars.$primary-100;
     }
 
-    &:focus {
-      outline-color: vars.$primary-50;
-    }
-
     &:disabled {
       background-color: vars.$black-25;
       border-color: vars.$black-25;
