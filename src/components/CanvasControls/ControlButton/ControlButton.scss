@@ -24,11 +24,6 @@
     background-color: vars.$black-25;
   }
 
-  &:focus {
-    outline: none;
-    border: 4px solid vars.$primary-50;
-  }
-
   &:disabled {
     background-color: vars.$white-97;
     .control-svg {

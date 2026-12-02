@@ -59,6 +59,9 @@
   }
 
   .modal__controls {
+    display: flex;
+    gap: 1rem;
+
     .controls__button {
       height: 40px;
       width: 109px;
