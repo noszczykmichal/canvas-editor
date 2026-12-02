@@ -10,7 +10,7 @@ import CanvasContext from "@/store/context";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { uiSliceActions } from "@/store/uiSlice";
 import useCanvasBox from "@/hooks/useCanvasBox";
-import { moveHint } from "@/utils/config";
+import { moveHint, resizeHint } from "@/utils/config";
 import "@/components/Canvas/ImageBox/ImageBox.scss";
 
 export default function ImageBox() {
@@ -21,6 +21,7 @@ export default function ImageBox() {
   const {
     isSelected,
     resizeHandleRef,
+    onResizeKeyDown,
     size,
     wrapperRef,
     moveHandleRef,
@@ -77,6 +78,8 @@ export default function ImageBox() {
           isSelected ? "action-button--selected" : "action-button",
         )}
         ref={resizeHandleRef}
+        hint={resizeHint}
+        onKeyDown={onResizeKeyDown}
         ariaLabel="Resize image box"
       >
         <Atom />

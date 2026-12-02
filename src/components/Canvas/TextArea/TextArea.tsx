@@ -11,7 +11,7 @@ import CanvasContext from "@/store/context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { uiSliceActions } from "@/store/uiSlice";
 import useCanvasBox from "@/hooks/useCanvasBox";
-import { moveHint } from "@/utils/config";
+import { moveHint, resizeHint } from "@/utils/config";
 import "@/components/Canvas/TextArea/TextArea.scss";
 
 export default function TextArea() {
@@ -30,6 +30,7 @@ export default function TextArea() {
     moveHandleRef,
     onMoveKeyDown,
     resizeHandleRef,
+    onResizeKeyDown,
   } = useCanvasBox("textarea");
 
   // The focused delete button disappears with the text box, which would drop
@@ -103,6 +104,8 @@ export default function TextArea() {
           isSelected ? "action-button--selected" : "action-button",
         )}
         ref={resizeHandleRef}
+        hint={resizeHint}
+        onKeyDown={onResizeKeyDown}
         ariaLabel="Resize text box"
       >
         <Atom />

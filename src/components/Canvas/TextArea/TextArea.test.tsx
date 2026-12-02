@@ -271,6 +271,23 @@ describe("TextArea", () => {
       expect(wrapper).toHaveStyle({ transform: "translate(-9px, 1px)" });
     });
 
+    it("describes how to resize the text box with the arrow keys", () => {
+      const { resizeButton } = setup();
+
+      expect(resizeButton).toHaveAccessibleDescription(
+        "Use the arrow keys to resize. Hold Shift to resize faster.",
+      );
+    });
+
+    it("resizes with the arrow keys while the resize button has focus", async () => {
+      const { user, wrapper, resizeButton } = setup();
+      resizeButton.focus();
+
+      await user.keyboard("{ArrowRight}{Shift>}{ArrowDown}{/Shift}");
+
+      expect(wrapper).toHaveStyle({ width: "321px", height: "130px" });
+    });
+
     it("leaves the box in place when the arrow keys are used in the text field", async () => {
       const { user, wrapper, textArea } = setup();
       await user.click(textArea);

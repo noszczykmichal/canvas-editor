@@ -159,5 +159,26 @@ describe("ImageBox", () => {
       await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
       expect(wrapper).toHaveStyle({ transform: "translate(-9px, 1px)" });
     });
+
+    it("describes how to resize the image box with the arrow keys", () => {
+      const { resizeButton } = setup();
+
+      expect(resizeButton).toHaveAccessibleDescription(
+        "Use the arrow keys to resize. Hold Shift to resize faster.",
+      );
+    });
+
+    it("resizes the box and the image with the arrow keys while the resize button has focus", async () => {
+      const { user, wrapper, resizeButton } = setup();
+      resizeButton.focus();
+
+      await user.keyboard("{ArrowRight}{Shift>}{ArrowDown}{/Shift}");
+
+      expect(wrapper).toHaveStyle({ width: "101px", height: "110px" });
+      expect(screen.getByRole("img", { name: "Your upload" })).toHaveStyle({
+        width: "101px",
+        height: "110px",
+      });
+    });
   });
 });
