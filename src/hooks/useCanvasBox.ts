@@ -9,7 +9,10 @@ export default function useCanvasBox(boxType: CanvasBoxType) {
   const resizeHandleRef = useRef<HTMLButtonElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const moveHandleRef = useRef<HTMLButtonElement>(null);
-  const { value: position } = useMove(moveHandleRef, wrapperRef);
+  const { value: position, onKeyDown: onMoveKeyDown } = useMove(
+    moveHandleRef,
+    wrapperRef,
+  );
   const { value: size } = useResize(resizeHandleRef, boxType, wrapperRef);
 
   // A press inside the box selects it, a press anywhere else deselects it.
@@ -56,6 +59,7 @@ export default function useCanvasBox(boxType: CanvasBoxType) {
     position,
     isSelected,
     moveHandleRef,
+    onMoveKeyDown,
     resizeHandleRef,
   };
 }

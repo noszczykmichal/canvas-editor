@@ -11,6 +11,7 @@ import CanvasContext from "@/store/context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { uiSliceActions } from "@/store/uiSlice";
 import useCanvasBox from "@/hooks/useCanvasBox";
+import { moveHint } from "@/utils/config";
 import "@/components/Canvas/TextArea/TextArea.scss";
 
 export default function TextArea() {
@@ -27,6 +28,7 @@ export default function TextArea() {
     position,
     isSelected,
     moveHandleRef,
+    onMoveKeyDown,
     resizeHandleRef,
   } = useCanvasBox("textarea");
 
@@ -90,6 +92,8 @@ export default function TextArea() {
         )}
         ref={moveHandleRef}
         ariaLabel="Move text box"
+        hint={moveHint}
+        onKeyDown={onMoveKeyDown}
       >
         <Move />
       </Button>

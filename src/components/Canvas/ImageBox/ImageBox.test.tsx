@@ -139,4 +139,25 @@ describe("ImageBox", () => {
       expect(wrapper).toHaveStyle({ transform: "translate(50px, 30px)" });
     });
   });
+
+  describe("keyboard", () => {
+    it("describes how to move the image box with the arrow keys", () => {
+      const { moveButton } = setup();
+
+      expect(moveButton).toHaveAccessibleDescription(
+        "Use the arrow keys to move. Hold Shift to move faster.",
+      );
+    });
+
+    it("moves with the arrow keys while the move button has focus", async () => {
+      const { user, wrapper, moveButton } = setup();
+      moveButton.focus();
+
+      await user.keyboard("{ArrowRight}{ArrowDown}");
+      expect(wrapper).toHaveStyle({ transform: "translate(1px, 1px)" });
+
+      await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+      expect(wrapper).toHaveStyle({ transform: "translate(-9px, 1px)" });
+    });
+  });
 });

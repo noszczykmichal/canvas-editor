@@ -250,4 +250,34 @@ describe("TextArea", () => {
       expect(wrapper).toHaveStyle({ transform: "translate(50px, 30px)" });
     });
   });
+
+  describe("keyboard", () => {
+    it("describes how to move the text box with the arrow keys", () => {
+      const { moveButton } = setup();
+
+      expect(moveButton).toHaveAccessibleDescription(
+        "Use the arrow keys to move. Hold Shift to move faster.",
+      );
+    });
+
+    it("moves with the arrow keys while the move button has focus", async () => {
+      const { user, wrapper, moveButton } = setup();
+      moveButton.focus();
+
+      await user.keyboard("{ArrowRight}{ArrowDown}");
+      expect(wrapper).toHaveStyle({ transform: "translate(1px, 1px)" });
+
+      await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+      expect(wrapper).toHaveStyle({ transform: "translate(-9px, 1px)" });
+    });
+
+    it("leaves the box in place when the arrow keys are used in the text field", async () => {
+      const { user, wrapper, textArea } = setup();
+      await user.click(textArea);
+
+      await user.keyboard("{ArrowRight}{ArrowDown}");
+
+      expect(wrapper).toHaveStyle({ transform: "translate(0px, 0px)" });
+    });
+  });
 });
