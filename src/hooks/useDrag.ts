@@ -1,4 +1,5 @@
 import {
+  type KeyboardEvent,
   RefObject,
   useEffect,
   useRef,
@@ -30,6 +31,16 @@ const sameLimits = (gaps: DragLimits) => gaps;
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
+// Arrow key → direction of a one-step offset.
+const ARROW_DIRECTIONS: Partial<Record<string, [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+const STEP = 1;
+const SHIFT_STEP = 10;
+
 /**
  * Tracks a value that changes while `handle` is dragged. Pointer events cover
  * mouse, touch and pen. `compute` gets the value at drag start plus the
@@ -37,6 +48,9 @@ const clamp = (value: number, min: number, max: number) =>
  * `toLimits` turns the gaps between the box and canvas edges into those caps;
  * the default suits a drag that moves every edge. `compute` and `toLimits`
  * must be stable (e.g. module-level).
+ *
+ * The returned `onKeyDown` is the keyboard alternative for the handle: each
+ * arrow key press is a 1px drag (10px with Shift), within the same caps.
  */
 const useDrag = <T>(
   handle: RefObject<Element | null>,
@@ -113,7 +127,25 @@ const useDrag = <T>(
     return () => el.removeEventListener("pointerdown", onPointerDown);
   }, [handle, compute, getLimits]);
 
-  return value;
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const direction = ARROW_DIRECTIONS[event.key];
+    if (!direction) {
+      return;
+    }
+    // Arrow keys would otherwise scroll the page.
+    event.preventDefault();
+
+    const step = event.shiftKey ? SHIFT_STEP : STEP;
+    const limits = getLimits();
+    valueRef.current = compute(
+      valueRef.current,
+      clamp(direction[0] * step, limits.minDx, limits.maxDx),
+      clamp(direction[1] * step, limits.minDy, limits.maxDy),
+    );
+    setValue(valueRef.current);
+  };
+
+  return { value, onKeyDown };
 };
 
 export default useDrag;

@@ -1,5 +1,5 @@
-import type { ReactNode, RefObject } from "react";
-import { describe, expect, it } from "vitest";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, renderHook } from "@testing-library/react";
 
 import useMove from "@/hooks/useMove";
@@ -55,6 +55,18 @@ const createHandle = () => {
   return handle;
 };
 
+// Calls the hook's key handler directly, so it returns the event to check
+// whether the default action was prevented.
+const press = (
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void,
+  key: string,
+  shiftKey = false,
+) => {
+  const event = { key, shiftKey, preventDefault: vi.fn() };
+  act(() => onKeyDown(event as unknown as KeyboardEvent<HTMLElement>));
+  return event;
+};
+
 const drag = (handle: Element, from: number[], ...to: number[][]) => {
   act(() => {
     fireEvent.pointerDown(handle, { clientX: from[0], clientY: from[1] });
@@ -73,10 +85,10 @@ describe("useMove", () => {
     );
 
     drag(handle, [10, 10], [40, 30]);
-    expect(result.current).toEqual({ x: 30, y: 20 });
+    expect(result.current.value).toEqual({ x: 30, y: 20 });
 
     drag(handle, [0, 0], [5, -5]);
-    expect(result.current).toEqual({ x: 35, y: 15 });
+    expect(result.current.value).toEqual({ x: 35, y: 15 });
   });
 
   it("ignores pointer moves after pointerup", () => {
@@ -90,7 +102,7 @@ describe("useMove", () => {
       fireEvent.pointerMove(handle, { clientX: 200, clientY: 200 });
     });
 
-    expect(result.current).toEqual({ x: 30, y: 20 });
+    expect(result.current.value).toEqual({ x: 30, y: 20 });
   });
 
   it("stays at its initial value while the handle isn't rendered", () => {
@@ -98,7 +110,7 @@ describe("useMove", () => {
       useMove({ current: null }, { current: null }),
     );
 
-    expect(result.current).toEqual({ x: 0, y: 0 });
+    expect(result.current.value).toEqual({ x: 0, y: 0 });
   });
 
   it("disables browser touch panning on the handle", () => {
@@ -125,7 +137,7 @@ describe("useMove", () => {
 
       drag(handle, [0, 0], [50, -50]);
 
-      expect(result.current).toEqual({ x: 50, y: -50 });
+      expect(result.current.value).toEqual({ x: 50, y: -50 });
     });
 
     it("stops at the right and bottom edges", () => {
@@ -133,7 +145,7 @@ describe("useMove", () => {
 
       drag(handle, [0, 0], [1000, 1000]);
 
-      expect(result.current).toEqual({ x: 300, y: 300 });
+      expect(result.current.value).toEqual({ x: 300, y: 300 });
     });
 
     it("stops at the left and top edges", () => {
@@ -141,7 +153,7 @@ describe("useMove", () => {
 
       drag(handle, [0, 0], [-1000, -1000]);
 
-      expect(result.current).toEqual({ x: -100, y: -200 });
+      expect(result.current.value).toEqual({ x: -100, y: -200 });
     });
 
     it("follows the pointer back in after overshooting an edge", () => {
@@ -149,7 +161,72 @@ describe("useMove", () => {
 
       drag(handle, [0, 0], [1000, 0], [20, 0]);
 
-      expect(result.current).toEqual({ x: 20, y: 0 });
+      expect(result.current.value).toEqual({ x: 20, y: 0 });
+    });
+  });
+
+  describe("with the arrow keys", () => {
+    it("moves 1px per press in the arrow's direction", () => {
+      const { result } = renderHook(() =>
+        useMove({ current: null }, { current: null }),
+      );
+
+      press(result.current.onKeyDown, "ArrowRight");
+      press(result.current.onKeyDown, "ArrowRight");
+      press(result.current.onKeyDown, "ArrowDown");
+      expect(result.current.value).toEqual({ x: 2, y: 1 });
+
+      press(result.current.onKeyDown, "ArrowLeft");
+      press(result.current.onKeyDown, "ArrowUp");
+      expect(result.current.value).toEqual({ x: 1, y: 0 });
+    });
+
+    it("moves 10px per press with Shift", () => {
+      const { result } = renderHook(() =>
+        useMove({ current: null }, { current: null }),
+      );
+
+      press(result.current.onKeyDown, "ArrowRight", true);
+      press(result.current.onKeyDown, "ArrowUp", true);
+
+      expect(result.current.value).toEqual({ x: 10, y: -10 });
+    });
+
+    it("stops the page from scrolling on arrow keys only", () => {
+      const { result } = renderHook(() =>
+        useMove({ current: null }, { current: null }),
+      );
+
+      expect(
+        press(result.current.onKeyDown, "ArrowDown").preventDefault,
+      ).toHaveBeenCalled();
+      expect(
+        press(result.current.onKeyDown, "Tab").preventDefault,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("ignores other keys", () => {
+      const { result } = renderHook(() =>
+        useMove({ current: null }, { current: null }),
+      );
+
+      press(result.current.onKeyDown, "a");
+      press(result.current.onKeyDown, "Enter");
+
+      expect(result.current.value).toEqual({ x: 0, y: 0 });
+    });
+
+    it("stops at the canvas edges", () => {
+      // A 100×100 box 5px from the right edge, touching the top edge.
+      const { result } = renderOnCanvas(
+        (boxRef) => useMove({ current: null }, boxRef),
+        { left: 395, top: 0, right: 495, bottom: 100 },
+      );
+
+      press(result.current.onKeyDown, "ArrowRight", true);
+      press(result.current.onKeyDown, "ArrowUp", true);
+
+      expect(result.current.value).toEqual({ x: 5, y: 0 });
     });
   });
 });
@@ -161,12 +238,12 @@ describe("useResize", () => {
     expect(
       renderHook(() =>
         useResize({ current: handle }, "image", { current: null }),
-      ).result.current,
+      ).result.current.value,
     ).toEqual({ width: 100, height: 100 });
     expect(
       renderHook(() =>
         useResize({ current: handle }, "textarea", { current: null }),
-      ).result.current,
+      ).result.current.value,
     ).toEqual({ width: 320, height: 120 });
   });
 
@@ -178,7 +255,7 @@ describe("useResize", () => {
 
     drag(handle, [0, 0], [50, 30]);
 
-    expect(result.current).toEqual({ width: 370, height: 150 });
+    expect(result.current.value).toEqual({ width: 370, height: 150 });
   });
 
   it("never shrinks below 100x50, measuring from the drag start", () => {
@@ -190,7 +267,7 @@ describe("useResize", () => {
     // Overshoot past the minimum, then come back part of the way.
     drag(handle, [0, 0], [-1000, -1000], [-200, -60]);
 
-    expect(result.current).toEqual({ width: 120, height: 60 });
+    expect(result.current.value).toEqual({ width: 120, height: 60 });
   });
 
   describe("on the canvas", () => {
@@ -215,7 +292,7 @@ describe("useResize", () => {
 
       drag(handle, [0, 0], [1000, 1000]);
 
-      expect(result.current).toEqual({ width: 420, height: 400 });
+      expect(result.current.value).toEqual({ width: 420, height: 400 });
     });
 
     // Resizing doesn't move the left and top edges, so touching them must
@@ -230,7 +307,37 @@ describe("useResize", () => {
 
       drag(handle, [0, 0], [-200, -60]);
 
-      expect(result.current).toEqual({ width: 120, height: 60 });
+      expect(result.current.value).toEqual({ width: 120, height: 60 });
+    });
+  });
+
+  describe("with the arrow keys", () => {
+    it("grows with Right and Down and shrinks with Left and Up", () => {
+      const { result } = renderHook(() =>
+        useResize({ current: null }, "textarea", { current: null }),
+      );
+
+      press(result.current.onKeyDown, "ArrowRight");
+      press(result.current.onKeyDown, "ArrowDown", true);
+      expect(result.current.value).toEqual({ width: 321, height: 130 });
+
+      press(result.current.onKeyDown, "ArrowLeft", true);
+      press(result.current.onKeyDown, "ArrowUp");
+      expect(result.current.value).toEqual({ width: 311, height: 129 });
+    });
+
+    it("stops growing at the canvas edges but still shrinks", () => {
+      // A 320×120 box 5px from the right edge, touching the left and top.
+      const { result } = renderOnCanvas(
+        (boxRef) => useResize({ current: null }, "textarea", boxRef),
+        { left: 175, top: 0, right: 495, bottom: 120 },
+      );
+
+      press(result.current.onKeyDown, "ArrowRight", true);
+      expect(result.current.value).toEqual({ width: 325, height: 120 });
+
+      press(result.current.onKeyDown, "ArrowUp", true);
+      expect(result.current.value).toEqual({ width: 325, height: 110 });
     });
   });
 });
