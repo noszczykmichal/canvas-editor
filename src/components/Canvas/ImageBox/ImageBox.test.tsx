@@ -139,4 +139,46 @@ describe("ImageBox", () => {
       expect(wrapper).toHaveStyle({ transform: "translate(50px, 30px)" });
     });
   });
+
+  describe("keyboard", () => {
+    it("describes how to move the image box with the arrow keys", () => {
+      const { moveButton } = setup();
+
+      expect(moveButton).toHaveAccessibleDescription(
+        "Use the arrow keys to move. Hold Shift to move faster.",
+      );
+    });
+
+    it("moves with the arrow keys while the move button has focus", async () => {
+      const { user, wrapper, moveButton } = setup();
+      moveButton.focus();
+
+      await user.keyboard("{ArrowRight}{ArrowDown}");
+      expect(wrapper).toHaveStyle({ transform: "translate(1px, 1px)" });
+
+      await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+      expect(wrapper).toHaveStyle({ transform: "translate(-9px, 1px)" });
+    });
+
+    it("describes how to resize the image box with the arrow keys", () => {
+      const { resizeButton } = setup();
+
+      expect(resizeButton).toHaveAccessibleDescription(
+        "Use the arrow keys to resize. Hold Shift to resize faster.",
+      );
+    });
+
+    it("resizes the box and the image with the arrow keys while the resize button has focus", async () => {
+      const { user, wrapper, resizeButton } = setup();
+      resizeButton.focus();
+
+      await user.keyboard("{ArrowRight}{Shift>}{ArrowDown}{/Shift}");
+
+      expect(wrapper).toHaveStyle({ width: "101px", height: "110px" });
+      expect(screen.getByRole("img", { name: "Your upload" })).toHaveStyle({
+        width: "101px",
+        height: "110px",
+      });
+    });
+  });
 });

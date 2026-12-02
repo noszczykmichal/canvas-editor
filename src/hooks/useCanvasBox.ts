@@ -9,8 +9,15 @@ export default function useCanvasBox(boxType: CanvasBoxType) {
   const resizeHandleRef = useRef<HTMLButtonElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const moveHandleRef = useRef<HTMLButtonElement>(null);
-  const position = useMove(moveHandleRef, wrapperRef);
-  const size = useResize(resizeHandleRef, boxType, wrapperRef);
+  const { value: position, onKeyDown: onMoveKeyDown } = useMove(
+    moveHandleRef,
+    wrapperRef,
+  );
+  const { value: size, onKeyDown: onResizeKeyDown } = useResize(
+    resizeHandleRef,
+    boxType,
+    wrapperRef,
+  );
 
   // A press inside the box selects it, a press anywhere else deselects it.
   // mousedown rather than click: a click that starts inside (e.g. selecting
@@ -56,6 +63,8 @@ export default function useCanvasBox(boxType: CanvasBoxType) {
     position,
     isSelected,
     moveHandleRef,
+    onMoveKeyDown,
     resizeHandleRef,
+    onResizeKeyDown,
   };
 }

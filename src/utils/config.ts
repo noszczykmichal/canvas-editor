@@ -13,3 +13,11 @@ export const controlsConfig: ControlData[] = [
   { label: "image", icon: "image" },
   { label: "background", icon: "background" },
 ];
+
+// Read by screen readers after the move button's label.
+export const moveHint =
+  "Use the arrow keys to move. Hold Shift to move faster.";
+
+// Read by screen readers after the resize button's label.
+export const resizeHint =
+  "Use the arrow keys to resize. Hold Shift to resize faster.";
