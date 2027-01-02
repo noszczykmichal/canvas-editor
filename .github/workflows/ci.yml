@@ -55,10 +55,11 @@ jobs:
   deploy-preview:
     name: Deploy preview
     needs: check
-    # Fork PRs don't get repository secrets, so they skip this step.
+    # Fork and Dependabot PRs don't get repository secrets, so they skip this job.
     if: >-
       github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
